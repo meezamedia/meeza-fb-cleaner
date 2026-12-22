@@ -87,6 +87,20 @@
     <div class="card">
       <h2><span class="step">1</span>التوكن والصفحة</h2>
       <p class="mut">حط هنا User Access Token أو Page Access Token فيه الصلاحيات: <code>pages_show_list</code> <code>pages_read_engagement</code> <code>pages_manage_posts</code> — الطريقة في ملف README.</p>
+      <div class="row" style="margin-top:0">
+        <button id="btnLogin" style="background:#1877f2">دخول بفيسبوك (التوكن يتحط لوحده)</button>
+      </div>
+      <details id="loginCfg" style="margin-top:8px">
+        <summary class="mut" style="cursor:pointer">إعدادات الدخول (مرة واحدة)</summary>
+        <div class="row">
+          <span>App ID:</span><input id="appId" inputmode="numeric" placeholder="رقم التطبيق" style="flex:1;min-width:160px">
+        </div>
+        <div class="row">
+          <span>Config ID (اختياري):</span><input id="configId" inputmode="numeric" placeholder="لو بتستخدم Facebook Login for Business" style="flex:1;min-width:160px">
+        </div>
+        <p class="mut">رابط الرجوع اللي تحطه في إعدادات التطبيق: <code id="redirUri"></code></p>
+      </details>
+      <p class="mut" style="margin:10px 0 6px">أو الصق التوكن بإيدك:</p>
       <textarea id="token" placeholder="EAAB..."></textarea>
       <div class="row">
         <button id="btnPages">هات صفحاتي</button>
@@ -584,6 +598,45 @@ $("#oneYear").onchange = () => {
   $("#oneMonth").value = ""; document.querySelectorAll(".qr").forEach(x => x.classList.remove("on"));
   setRange(`${y}-01-01`, `${y}-12-31`);
 };
+
+// ===== دخول بفيسبوك (OAuth الرسمي — التوكن بيرجع للصفحة لوحده) =====
+{
+  const REDIR = location.origin + location.pathname.replace(/index\.html$/, "");
+  const SCOPES = "pages_show_list,pages_read_engagement,pages_manage_posts";
+  const ls = (k, v) => { try{ if(v === undefined) return localStorage.getItem(k) || ""; localStorage.setItem(k, v); }catch(e){ return ""; } };
+  $("#redirUri").textContent = REDIR;
+  $("#appId").value = ls("mfc_app_id"); $("#configId").value = ls("mfc_config_id");
+  if(!$("#appId").value) $("#loginCfg").open = true;
+  $("#appId").oninput = () => ls("mfc_app_id", $("#appId").value.trim());
+  $("#configId").oninput = () => ls("mfc_config_id", $("#configId").value.trim());
+  $("#btnLogin").onclick = () => {
+    const appId = $("#appId").value.trim();
+    if(!/^\d{5,}$/.test(appId)){ $("#loginCfg").open = true; return msg("#msg1","حط App ID بتاع تطبيقك في «إعدادات الدخول» الأول (مرة واحدة بس).","err"); }
+    const state = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try{ sessionStorage.setItem("mfc_state", state); }catch(e){}
+    const q = new URLSearchParams({client_id:appId, redirect_uri:REDIR, response_type:"token", state});
+    const cfg = $("#configId").value.trim();
+    if(cfg) q.set("config_id", cfg); else q.set("scope", SCOPES);
+    location.href = "https://www.facebook.com/v26.0/dialog/oauth?" + q;
+  };
+  // لما فيسبوك يرجّعنا
+  const hp = new URLSearchParams(location.hash.slice(1));
+  const qp = new URLSearchParams(location.search);
+  if(hp.get("access_token") || hp.get("error") || qp.get("error")){
+    let saved = ""; try{ saved = sessionStorage.getItem("mfc_state") || ""; sessionStorage.removeItem("mfc_state"); }catch(e){}
+    history.replaceState(null, "", REDIR);   // نشيل التوكن من شريط العنوان
+    if(hp.get("access_token") && saved && hp.get("state") === saved){
+      $("#token").value = hp.get("access_token");
+      msg("#msg1","تمام — اتسجل الدخول. بجيب صفحاتك...","ok");
+      $("#btnPages").click();
+    }else if(hp.get("access_token")){
+      msg("#msg1","الدخول رجع بس من غير تأكيد الأمان. اضغط «دخول بفيسبوك» تاني.","err");
+    }else{
+      const why = hp.get("error_description") || qp.get("error_description") || hp.get("error") || qp.get("error") || "";
+      msg("#msg1",`الدخول ما كملش: ${why}`.trim(),"err");
+    }
+  }
+}
 </script>
 </body>
 </html>
