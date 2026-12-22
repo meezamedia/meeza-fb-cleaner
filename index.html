@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FB Cleaner">
+<meta name="theme-color" content="#6d28d9">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%236d28d9'/%3E%3Crect x='40' y='60' width='100' height='14' rx='7' fill='white'/%3E%3Cpath d='M55 82h70l-6 62a10 10 0 0 1-10 9H71a10 10 0 0 1-10-9z' fill='white'/%3E%3Crect x='75' y='44' width='30' height='14' rx='5' fill='white'/%3E%3C/svg%3E">
+<title>Meeza FB Cleaner</title>
+<meta name="claude:search" content="Mobile web tool to bulk delete posts, videos and reels from your own Facebook pages using the official Graph API. Pick a page, filter by date, select items and delete in safe batches.">
+<style>
+  :root{--p:#6d28d9;--p2:#8b5cf6;--pl:#ede9fe;--bg:#f6f4fb;--tx:#1f1633;--mut:#6b6480;--red:#dc2626;--ok:#059669;--bd:#e3dcf3}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--tx);font-size:15px}
+  header{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;padding:18px 24px}
+  header h1{margin:0;font-size:22px} header p{margin:4px 0 0;opacity:.9;font-size:13px}
+  main{max-width:1100px;margin:0 auto;padding:18px}
+  .tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+  .tab{padding:10px 18px;border-radius:999px;border:1px solid var(--bd);background:#fff;cursor:pointer;font-weight:600;color:var(--mut)}
+  .tab.on{background:var(--p);color:#fff;border-color:var(--p)}
+  .card{background:#fff;border:1px solid var(--bd);border-radius:14px;padding:18px;margin-bottom:14px}
+  .card h2{margin:0 0 10px;font-size:17px}
+  .step{display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--pl);color:var(--p);align-items:center;justify-content:center;font-weight:700;margin-left:6px}
+  textarea,input,select{font:inherit;padding:9px 11px;border:1px solid var(--bd);border-radius:9px;background:#fff;color:var(--tx)}
+  textarea{width:100%;height:70px;direction:ltr;font-family:Consolas,monospace;font-size:12px}
+  button{font:inherit;font-weight:600;padding:9px 18px;border-radius:9px;border:0;cursor:pointer;background:var(--p);color:#fff}
+  button.qr.on{background:var(--p);color:#fff}
+  button.sec{background:var(--pl);color:var(--p)} button.danger{background:var(--red)}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+  .mut{color:var(--mut);font-size:13px}
+  .msg{white-space:pre-line;margin-top:10px;padding:10px 12px;border-radius:9px;font-size:14px;display:none}
+  .msg.err{display:block;background:#fef2f2;color:var(--red)} .msg.ok{display:block;background:#ecfdf5;color:var(--ok)} .msg.info{display:block;background:var(--pl);color:var(--p)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{padding:8px;border-bottom:1px solid var(--bd);text-align:right;vertical-align:middle}
+  th{background:var(--pl);color:var(--p);position:sticky;top:0}
+  .tblwrap{max-height:520px;overflow:auto;border:1px solid var(--bd);border-radius:10px}
+  td img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#eee}
+  .txt{max-width:420px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .badge{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--pl);color:var(--p);white-space:nowrap}
+  tr.done{opacity:.35;text-decoration:line-through} tr.fail td{background:#fef2f2}
+  .bar{height:12px;background:var(--pl);border-radius:999px;overflow:hidden;margin-top:10px}
+  .bar div{height:100%;width:0;background:var(--p);transition:width .2s}
+  ol li{margin-bottom:8px;line-height:1.7}
+  .warn{background:#fffbeb;border:1px solid #fde68a;color:#92400e;border-radius:10px;padding:10px 12px;font-size:14px}
+  .modal{position:fixed;inset:0;background:rgba(20,10,40,.55);display:none;align-items:center;justify-content:center;padding:16px}
+  .modal .box{background:#fff;border-radius:14px;padding:22px;max-width:440px;width:100%}
+  .hide{display:none}
+  code{background:var(--pl);color:var(--p);padding:1px 6px;border-radius:5px;direction:ltr;display:inline-block}
+  header{padding-top:max(18px,env(safe-area-inset-top))}
+  main{padding-bottom:max(18px,env(safe-area-inset-bottom))}
+  input,select,textarea{font-size:16px}
+  @media(max-width:700px){
+    main{padding:12px}
+    .card{padding:14px}
+    button{padding:12px 16px}
+    .tblwrap{max-height:60vh}
+    thead{display:none}
+    table,tbody,tr,td{display:block;width:100%}
+    tr{display:grid;grid-template-columns:32px 64px 1fr;gap:4px 10px;padding:10px;border-bottom:1px solid var(--bd)}
+    td{border:0;padding:0}
+    td:nth-child(1){grid-row:1/4;align-self:center}
+    td:nth-child(2){grid-row:1/4}
+    td:nth-child(4),td:nth-child(5),td:nth-child(6){font-size:13px}
+    .txt{max-width:none}
+    input[type=checkbox]{width:22px;height:22px}
+    .modal .box{max-height:90vh;overflow:auto}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>Meeza FB Cleaner</h1>
+  <p>مسح البوستات والفيديوهات من فيسبوك — شغالة جوه المتصفح بتاعك بس، والتوكن مش بيتحفظ ولا بيتبعت لأي حد غير فيسبوك.</p>
+</header>
+<main>
+  <div class="tabs">
+    <div class="tab on" data-t="page">صفحة فيسبوك</div>
+    <div class="tab" data-t="profile">أكونت شخصي</div>
+    <div class="tab" data-t="group">جروب</div>
+  </div>
+
+  <!-- ================= PAGE ================= -->
+  <section id="t-page">
+    <div class="card">
+      <h2><span class="step">1</span>التوكن والصفحة</h2>
+      <p class="mut">حط هنا User Access Token أو Page Access Token فيه الصلاحيات: <code>pages_show_list</code> <code>pages_read_engagement</code> <code>pages_manage_posts</code> — الطريقة في ملف README.</p>
+      <textarea id="token" placeholder="EAAB..."></textarea>
+      <div class="row">
+        <button id="btnPages">هات صفحاتي</button>
+        <select id="pageSel" class="hide"></select>
+      </div>
+      <div id="msg1" class="msg"></div>
+    </div>
+
+    <div class="card hide" id="card2">
+      <h2><span class="step">2</span>اختار نوع المحتوى والفترة</h2>
+      <div class="row">
+        <label><input type="checkbox" class="kind" value="posts" checked> بوستات</label>
+        <label><input type="checkbox" class="kind" value="videos" checked> فيديوهات</label>
+        <label><input type="checkbox" class="kind" value="reels" checked> ريلز</label>
+      </div>
+      <div class="row">
+        <span>فترة سريعة:</span>
+        <button class="sec qr" data-m="1">آخر شهر</button>
+        <button class="sec qr" data-m="2">آخر شهرين</button>
+        <button class="sec qr" data-m="3">آخر 3 شهور</button>
+        <button class="sec qr" data-m="6">آخر 6 شهور</button>
+        <button class="sec qr" data-m="12">آخر سنة</button>
+        <button class="sec qr" data-m="0">كل حاجة</button>
+      </div>
+      <div class="row">
+        <span>شهر معين:</span><input type="month" id="oneMonth">
+        <span>أو سنة كاملة:</span><select id="oneYear"><option value="">— اختار —</option></select>
+      </div>
+      <div class="row">
+        <span>من</span><input type="date" id="since">
+        <span>إلى</span><input type="date" id="until">
+        <span class="mut">(سيبهم فاضيين = كل حاجة)</span>
+      </div>
+      <div class="row"><button id="btnLoad">هات المحتوى</button></div>
+      <div id="msg2" class="msg"></div>
+    </div>
+
+    <div class="card hide" id="card3">
+      <h2><span class="step">3</span>اختار اللي عايز تمسحه</h2>
+      <div class="row">
+        <input id="kw" placeholder="فلترة بكلمة في النص (اختياري)" style="flex:1;min-width:220px">
+        <button class="sec" id="btnAll">اختار كل اللي ظاهر</button>
+        <button class="sec" id="btnNone">إلغاء الاختيار</button>
+      </div>
+      <p class="mut" id="counter"></p>
+      <div class="tblwrap">
+        <table>
+          <thead><tr><th></th><th>صورة</th><th>النص</th><th>النوع</th><th>التاريخ</th><th>رابط</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="row">
+        <span>السرعة:</span>
+        <select id="speed">
+          <option value="safe" selected>آمنة — موصى بيها (حوالي 60 في الدقيقة)</option>
+          <option value="mid">متوسطة (حوالي 200 في الدقيقة)</option>
+          <option value="fast">سريعة — خطر إن فيسبوك يوقفك</option>
+        </select>
+        <span>أقصى عدد في المرة:</span>
+        <input type="number" id="maxRun" value="500" min="1" style="width:100px">
+      </div>
+      <p class="mut">نصيحة: امسح على دفعات (مثلًا 500 في اليوم) بالسرعة الآمنة. المسح الكتير في وقت قصير بيخلي فيسبوك يوقف الصفحة مؤقتًا (كود 368).</p>
+      <div class="row">
+        <button class="danger" id="btnDelete">امسح المختار</button>
+        <button class="sec hide" id="btnStop">وقّف</button>
+        <button class="sec" id="btnLog">نزّل السجل</button>
+        <button class="sec hide" id="btnRetry">اختار الفاشل بس عشان تعيد</button>
+      </div>
+      <div class="bar hide" id="bar"><div></div></div>
+      <div id="msg3" class="msg"></div>
+    </div>
+  </section>
+
+  <!-- ================= PROFILE ================= -->
+  <section id="t-profile" class="hide">
+    <div class="card">
+      <h2>مسح بوستات الأكونت الشخصي</h2>
+      <div class="warn">فيسبوك قافل أي API لمسح بوستات الأكونت الشخصي من 2018. أي برنامج بيعمل كده بيتحكم في المتصفح بدالك، وده مخالف لشروط فيسبوك وممكن يقفل أكونتك. الطريقة الرسمية دي بتمسح بالجملة وأأمن:</div>
+      <ol>
+        <li>افتح فيسبوك ← صورتك فوق ← <b>الإعدادات والخصوصية</b> ← <b>سجل النشاط (Activity Log)</b>.</li>
+        <li>من القايمة اختار <b>نشاطك عبر فيسبوك ← المنشورات ← منشوراتك</b> (أو "الفيديوهات" للفيديوهات).</li>
+        <li>استخدم <b>الفلاتر</b> فوق (السنة / التاريخ) عشان تحدد الفترة.</li>
+        <li>علّم على <b>الكل</b> (أو اختار واحد واحد) ← اضغط <b>نقل إلى سلة المهملات</b> (Trash) — أو <b>أرشفة</b> لو عايز تخفيها بس.</li>
+        <li>البوستات بتفضل في <b>سلة المهملات</b> 30 يوم وبعدين تتمسح نهائي. لو عايز تمسحها فورًا: افتح السلة واختار <b>حذف</b>.</li>
+      </ol>
+      <p class="mut">نصيحة: لو عندك آلاف البوستات، امسح سنة سنة. ولو عايز نسخة من كل حاجة قبل المسح: الإعدادات ← معلوماتك على فيسبوك ← <b>تنزيل معلوماتك</b>.</p>
+    </div>
+  </section>
+
+  <!-- ================= GROUP ================= -->
+  <section id="t-group" class="hide">
+    <div class="card">
+      <h2>مسح بوستات الجروب</h2>
+      <div class="warn">Meta قفلت Groups API بالكامل من أبريل 2024، يعني مفيش أي أداة تقدر تمسح بوستات جروب بطريقة رسمية. دي الطرق المتاحة:</div>
+      <h3>لو إنت أدمن الجروب</h3>
+      <ol>
+        <li>افتح الجروب ← <b>أدوات الأدمن (Admin tools)</b> ← <b>نشاط الأعضاء / سجل الإدارة</b>.</li>
+        <li>عشان تمسح كل بوستات عضو معين: افتح بوست ليه ← <b>⋯</b> ← <b>إزالة العضو</b> وعلّم على "حذف المنشورات والتعليقات الأخيرة".</li>
+        <li>لأي بوست تاني: <b>⋯</b> على البوست ← <b>حذف المنشور</b>.</li>
+      </ol>
+      <h3>لو عايز تمسح بوستاتك إنت في جروبات</h3>
+      <ol>
+        <li><b>سجل النشاط</b> ← <b>المجموعات ← منشوراتك في المجموعات</b> (أو "منشورات وتعليقات المجموعات").</li>
+        <li>اختار البوست ← <b>⋯</b> ← <b>حذف</b>.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal">
+  <div class="box">
+    <h2 style="margin-top:0">تأكيد المسح</h2>
+    <p id="mText"></p>
+    <p class="mut">المسح من الصفحة <b>نهائي ومينفعش يرجع</b>. لو عايز نسخة بالنصوص والروابط قبل المسح، اضغط «نزّل النسخة الاحتياطية».</p>
+    <div class="row"><button class="sec" id="mBackup">نزّل النسخة الاحتياطية</button></div>
+    <p>اكتب <b>امسح</b> عشان تأكد:</p>
+    <input id="mInput" style="width:100%">
+    <div class="row">
+      <button class="danger" id="mOk" disabled>ابدأ المسح</button>
+      <button class="sec" id="mCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+let FAILED = new Set(), PAGES = [], ITEMS = [], selected = new Set(), stopFlag = false, busy = false;
+const KIND_AR = {posts:"بوست", videos:"فيديو", reels:"ريلز"};
+
+function msg(id, text, type){ const m=$(id); m.className="msg "+type; m.textContent=text; }
+// ===== نسخة الموبايل: كل الشغل جوه المتصفح ويكلم فيسبوك مباشرة =====
+const GRAPH = "https://graph.facebook.com/v26.0";
+const RATE = new Set([4,17,32,613,80001]), BLOCK = new Set([368]);
+const FALLBACK = new Set([100,200,10]);
+const OWN_MEDIA = new Set(["photo","album","video_inline","video_autoplay","video","new_album","animated_image_video"]);
+const ERROR_HELP = {
+  190:"التوكن انتهى أو غلط. اعمل توكن جديد من Graph API Explorer.",
+  10:"التوكن ناقصه صلاحيات. لازم pages_manage_posts و pages_read_engagement و pages_show_list.",
+  200:"التوكن ناقصه صلاحيات، أو إنت مش أدمن على الصفحة دي.",
+  100:"العنصر مش موجود أو اتمسح قبل كده، أو الطلب نفسه غلط.",
+  368:"فيسبوك وقّف المسح مؤقتًا لأنه شاف مسح كتير في وقت قصير. وقفت الأداة. ما تحاولش تاني قبل 24 ساعة على الأقل، وابدأ بالسرعة الآمنة."
+};
+function explain(err){
+  err = err || {}; const code = err.code, m = err.message || "خطأ غير معروف", low = m.toLowerCase();
+  let hint = ERROR_HELP[code];
+  if(err.error_subcode === 33 || low.includes("unsupported delete") || low.includes("does not exist"))
+    hint = "فيسبوك مش بيسمح يتمسح النوع ده من برا الموقع (زي تغيير صورة البروفايل أو الغلاف، أو بوست اتعمل من أداة تانية، أو بوست اتمسح قبل كده). امسحه يدوي من الصفحة.";
+  else if(low.includes("permission") || code === 10 || code === 200)
+    hint = "مفيش صلاحية تمسح البوست ده — غالبًا اتنشر من أداة/تطبيق تاني أو من أدمن تاني، أو التوكن ناقصه pages_manage_posts. امسحه يدوي من الصفحة.";
+  if(RATE.has(code)) hint = "وصلت للحد المسموح من الطلبات. استنى ربع ساعة وكمّل.";
+  return hint ? `${hint} (كود ${code}: ${m})` : `(كود ${code}: ${m})`;
+}
+async function gget(path, params){
+  let url = path.startsWith("http") ? path : `${GRAPH}/${path}`;
+  if(params) url += (url.includes("?")?"&":"?") + new URLSearchParams(params);
+  const r = await fetch(url); const d = await r.json();
+  if(d.error) throw d.error; return d;
+}
+async function gbatch(token, ops){
+  const r = await fetch(GRAPH, {method:"POST", body:new URLSearchParams({access_token:token, batch:JSON.stringify(ops)})});
+  return r.json();
+}
+const parseBody = res => { try{ return JSON.parse(res.body || "{}"); }catch(e){ return {}; } };
+
+function logDelete(id, ok, note){
+  try{
+    const log = JSON.parse(localStorage.getItem("mfc_log") || "[]");
+    log.push([new Date().toLocaleString("en-GB"), id, ok ? "ok" : "failed", note || ""]);
+    localStorage.setItem("mfc_log", JSON.stringify(log.slice(-20000)));
+  }catch(e){}
+}
+const csvCell = v => `"${String(v ?? "").replace(/"/g,'""')}"`;
+function downloadCSV(name, rows){
+  const blob = new Blob(["\ufeff" + rows.map(r => r.map(csvCell).join(",")).join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+const stamp = () => new Date().toISOString().slice(0,16).replace(/[T:]/g,"-");
+const KINDS = {
+  posts:["posts","id,message,created_time,permalink_url,full_picture,status_type"],
+  videos:["videos","id,title,description,created_time,permalink_url,picture"],
+  reels:["video_reels","id,description,created_time,permalink_url,picture"]
+};
+function normalize(it, kind){
+  let text = it.message || it.title || it.description || "";
+  if(kind === "videos" && it.title && it.description) text = `${it.title} — ${it.description}`;
+  return {id:it.id, kind, text, created:it.created_time || "", link:it.permalink_url || "", thumb:it.full_picture || it.picture || ""};
+}
+async function fallbackDelete(ids, token){
+  const out = {};
+  let info;
+  try{ info = await gget("", {ids:ids.join(","), access_token:token, fields:"attachments{target{id},type,subattachments{target{id}}}"}); }
+  catch(e){ return out; }
+  for(const pid of ids){
+    const targets = [];
+    for(const a of ((info[pid] || {}).attachments || {}).data || []){
+      if(!OWN_MEDIA.has(a.type)) continue;   // ما نمسحش حاجة متشيّرة
+      const t = (a.target || {}).id; if(t && t !== pid) targets.push(t);
+      for(const sa of (a.subattachments || {}).data || []){ const t2 = (sa.target || {}).id; if(t2 && t2 !== pid) targets.push(t2); }
+    }
+    if(!targets.length) continue;
+    const ops = targets.slice(0,49).map(t => ({method:"DELETE", relative_url:t})).concat([{method:"DELETE", relative_url:pid}]);
+    let r; try{ r = await gbatch(token, ops); }catch(e){ continue; }
+    if(!Array.isArray(r)) continue;
+    let okc = 0, blocked = false;
+    for(const res of r){ if(!res) continue; const b = parseBody(res);
+      if(b.success === true) okc++; else if(BLOCK.has((b.error||{}).code)) blocked = true; }
+    out[pid] = blocked && !okc ? "blocked" : (okc ? "ok" : "fail");
+  }
+  return out;
+}
+const API = {
+  "/api/pages": async ({token}) => {
+    token = (token||"").trim();
+    try{
+      let pages = [], url = "me/accounts", params = {fields:"id,name,access_token,tasks", limit:100, access_token:token};
+      while(url && pages.length < 500){
+        const d = await gget(url, params);
+        pages = pages.concat((d.data||[]).map(p => ({id:p.id, name:p.name, token:p.access_token || token})));
+        url = (d.paging||{}).next; params = null;
+      }
+      if(pages.length) return {ok:true, pages};
+    }catch(e){}
+    try{ const me = await gget("me", {fields:"id,name", access_token:token}); return {ok:true, pages:[{id:me.id, name:me.name, token}]}; }
+    catch(e){ return {ok:false, error: e.code !== undefined ? explain(e) : "مش قادر يوصل لفيسبوك. اتأكد من النت."}; }
+  },
+  "/api/items": async ({page_id, page_token, kinds, since, until}) => {
+    let items = []; const warnings = [];
+    for(const kind of kinds){
+      const [edge, fields] = KINDS[kind];
+      let params = {fields, limit:100, access_token:page_token};
+      if(since) params.since = since; if(until) params.until = until + "T23:59:59";
+      let url = `${page_id}/${edge}`;
+      try{
+        while(url && items.length < 5000){
+          const d = await gget(url, params);
+          items = items.concat((d.data||[]).map(i => normalize(i, kind)));
+          url = (d.paging||{}).next; params = null;
+        }
+      }catch(e){ warnings.push(`${kind}: ${e.code !== undefined ? explain(e) : "مشكلة اتصال"}`); }
+    }
+    const capped = items.length >= 5000;
+    if(since) items = items.filter(i => i.created.slice(0,10) >= since);
+    if(until) items = items.filter(i => i.created.slice(0,10) <= until);
+    const seen = new Set(); items = items.filter(i => !seen.has(i.id) && seen.add(i.id));
+    items.sort((a,b) => b.created.localeCompare(a.created));
+    return {ok:true, items, warnings, capped};
+  },
+  "/api/backup": async ({items, page_name}) => {
+    LAST_BACKUP = {name:`backup_${(page_name||"page").replace(/[^\p{L}\p{N} _-]/gu,"").trim() || "page"}_${stamp()}.csv`,
+      rows:[["id","kind","created","text","link","thumb"]].concat(items.map(i => [i.id,i.kind,i.created,i.text,i.link,i.thumb]))};
+    return {ok:true, path:"اتجهزت — تقدر تنزّلها من زرار «نزّل النسخة الاحتياطية»"};
+  },
+  "/api/delete_batch": async ({ids, page_token}) => {
+    ids = ids.slice(0,50);
+    let data;
+    try{ data = await gbatch(page_token, ids.map(i => ({method:"DELETE", relative_url:i}))); }
+    catch(e){ return {ok:false, error:"مشكلة اتصال بالنت", retry:ids, done:[], failed:[]}; }
+    if(data && !Array.isArray(data) && data.error){
+      const err = data.error;
+      if(BLOCK.has(err.code)) return {ok:false, blocked:true, error:explain(err), retry:[], done:[], failed:[]};
+      if(RATE.has(err.code)) return {ok:false, rate_limited:true, error:explain(err), retry:ids, done:[], failed:[]};
+      return {ok:false, error:explain(err), retry:[], done:[], failed:ids.map(i => ({id:i, error:explain(err)}))};
+    }
+    let done = [], failed = [], retry = [], limited = false, blocked = false, blockErr = "";
+    ids.forEach((id, n) => {
+      const res = data[n];
+      if(!res){ retry.push(id); return; }
+      const b = parseBody(res);
+      if(b.success === true){ done.push(id); logDelete(id, true); return; }
+      const err = b.error || {message:`HTTP ${res.code}`};
+      if(BLOCK.has(err.code)){ blocked = true; blockErr = explain(err); }
+      else if(RATE.has(err.code)){ limited = true; retry.push(id); }
+      else failed.push({id, error:explain(err), code:err.code});
+    });
+    const tryIds = failed.filter(f => FALLBACK.has(f.code)).map(f => f.id);
+    if(tryIds.length && !blocked){
+      const fb = await fallbackDelete(tryIds, page_token);
+      failed = failed.filter(f => {
+        if(fb[f.id] === "ok"){ done.push(f.id); logDelete(f.id, true, "deleted via attached media"); return false; }
+        if(fb[f.id] === "blocked"){ blocked = true; blockErr = explain({code:368, message:"blocked"}); }
+        return true;
+      });
+    }
+    failed.forEach(f => logDelete(f.id, false, f.error));
+    return {ok:true, done, failed, retry, rate_limited:limited, blocked, error:blockErr};
+  }
+};
+let LAST_BACKUP = null;
+async function post(url, body){ return API[url](body); }
+function downloadBackup(){ if(LAST_BACKUP) downloadCSV(LAST_BACKUP.name, LAST_BACKUP.rows); }
+function downloadLog(){
+  let log = []; try{ log = JSON.parse(localStorage.getItem("mfc_log") || "[]"); }catch(e){}
+  downloadCSV(`deleted_log_${stamp()}.csv`, [["time","id","result","note"]].concat(log));
+}
+
+const curPage = () => PAGES[$("#pageSel").value];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x===t));
+  ["page","profile","group"].forEach(n => $("#t-"+n).classList.toggle("hide", n!==t.dataset.t));
+});
+
+$("#btnPages").onclick = async () => {
+  const token = $("#token").value.trim();
+  if(!token) return msg("#msg1","حط التوكن الأول.","err");
+  $("#btnPages").disabled = true; msg("#msg1","جاري التحميل...","info");
+  try{
+    const d = await post("/api/pages",{token});
+    if(!d.ok) return msg("#msg1", d.error, "err");
+    PAGES = d.pages;
+    $("#pageSel").innerHTML = PAGES.map((p,i)=>`<option value="${i}">${esc(p.name)}</option>`).join("");
+    $("#pageSel").classList.remove("hide"); $("#card2").classList.remove("hide");
+    msg("#msg1", `تمام — لقيت ${PAGES.length} صفحة. اختار الصفحة من القايمة.`, "ok");
+  }catch(e){ msg("#msg1","مش قادر يوصل لفيسبوك. اتأكد من النت.","err"); }
+  finally{ $("#btnPages").disabled = false; }
+};
+
+$("#pageSel").onchange = () => { $("#card3").classList.add("hide"); ITEMS=[]; selected.clear(); };
+
+$("#btnLoad").onclick = async () => {
+  const kinds = [...document.querySelectorAll(".kind:checked")].map(x=>x.value);
+  if(!kinds.length) return msg("#msg2","اختار نوع واحد على الأقل.","err");
+  const p = curPage();
+  $("#btnLoad").disabled = true; msg("#msg2","جاري تحميل المحتوى... ممكن ياخد دقيقة لو الصفحة كبيرة.","info");
+  try{
+    const d = await post("/api/items",{page_id:p.id, page_token:p.token, kinds, since:$("#since").value, until:$("#until").value});
+    ITEMS = d.items; selected.clear();
+    let t = `لقيت ${ITEMS.length} عنصر.`;
+    if(d.capped) t += " (وصلت للحد الأقصى 5000 — امسحهم وبعدين حمّل تاني، أو ضيّق الفترة)";
+    if(d.warnings.length) t += "\nتنبيهات: " + d.warnings.join(" | ");
+    msg("#msg2", t, d.warnings.length ? "err" : "ok");
+    $("#card3").classList.remove("hide"); render();
+  }catch(e){ msg("#msg2","حصل خطأ في التحميل.","err"); }
+  finally{ $("#btnLoad").disabled = false; }
+};
+
+function visible(){
+  const kw = $("#kw").value.trim().toLowerCase();
+  return kw ? ITEMS.filter(i => i.text.toLowerCase().includes(kw)) : ITEMS;
+}
+function render(){
+  const v = visible();
+  $("#tbody").innerHTML = v.map(i => `
+    <tr id="r-${i.id}">
+      <td><input type="checkbox" data-id="${i.id}" ${selected.has(i.id)?"checked":""}></td>
+      <td>${i.thumb?`<img src="${esc(i.thumb)}" loading="lazy">`:""}</td>
+      <td><div class="txt">${esc(i.text) || '<span class="mut">(بدون نص)</span>'}</div></td>
+      <td><span class="badge">${KIND_AR[i.kind]}</span></td>
+      <td>${i.created.slice(0,10)}</td>
+      <td>${i.link?`<a href="${esc(i.link)}" target="_blank">فتح</a>`:""}</td>
+    </tr>`).join("");
+  count();
+}
+function count(){ $("#counter").textContent = `ظاهر ${visible().length} من ${ITEMS.length} — مختار ${selected.size}`; }
+$("#tbody").onchange = e => { const id=e.target.dataset.id; if(!id) return; e.target.checked?selected.add(id):selected.delete(id); count(); };
+$("#kw").oninput = render;
+$("#btnAll").onclick = () => { visible().forEach(i=>selected.add(i.id)); render(); };
+$("#btnRetry").onclick = () => { selected = new Set([...FAILED].filter(id => ITEMS.some(i=>i.id===id))); FAILED.clear(); render(); $("#btnRetry").classList.add("hide"); };
+$("#btnNone").onclick = () => { selected.clear(); render(); };
+
+$("#btnDelete").onclick = () => {
+  if(!selected.size) return msg("#msg3","مفيش حاجة مختارة.","err");
+  $("#mText").textContent = `هتمسح ${selected.size} عنصر من صفحة "${curPage().name}".`;
+  { const p0 = curPage(); post("/api/backup",{items:ITEMS.filter(i=>selected.has(i.id)), page_name:p0.name}); }
+  $("#mInput").value=""; $("#mOk").disabled=true; $("#modal").style.display="flex"; $("#mInput").focus();
+};
+$("#mInput").oninput = () => $("#mOk").disabled = $("#mInput").value.trim() !== "امسح";
+$("#mBackup").onclick = downloadBackup;
+$("#btnLog").onclick = downloadLog;
+$("#mCancel").onclick = () => $("#modal").style.display="none";
+$("#btnStop").onclick = () => { stopFlag = true; msg("#msg3","هيوقف بعد العنصر الحالي...","info"); };
+
+$("#mOk").onclick = async () => {
+  $("#modal").style.display="none";
+  if(busy) return; busy = true; stopFlag = false;
+  const p = curPage();
+  const maxRun = Math.max(1, parseInt($("#maxRun").value) || 500);
+  const list = ITEMS.filter(i => selected.has(i.id)).slice(0, maxRun);
+  const SPEEDS = {safe:{size:5, par:1, wait:5000}, mid:{size:20, par:1, wait:6000}, fast:{size:50, par:3, wait:0}};
+  const SP = SPEEDS[$("#speed").value];
+  let blockedMsg = "";
+  const b = await post("/api/backup",{items:list, page_name:p.name});
+  msg("#msg3", "اتعملت نسخة احتياطية: " + b.path, "info");
+  $("#btnDelete").disabled = true; $("#btnStop").classList.remove("hide"); $("#bar").classList.remove("hide");
+  let ok=0, fail=0, lastErr="", processed=0; const reasons = {};
+  const total = list.length;
+  const queue = [];
+  for(let i=0;i<list.length;i+=SP.size) queue.push(list.slice(i,i+SP.size).map(x=>x.id));
+  let pauseUntil = 0; const tries = {};
+  const mark = (id, cls) => { const r=document.getElementById("r-"+id); r && r.classList.add(cls); };
+  const progress = () => {
+    $("#bar div").style.width = (processed/total*100)+"%";
+    if(!stopFlag && Date.now()>=pauseUntil) msg("#msg3", `جاري المسح... ${processed} / ${total} (نجح ${ok}، فشل ${fail})`, "info");
+  };
+  async function worker(){
+    while(queue.length && !stopFlag){
+      // لو فيسبوك طلب نهدّى: كل العمال يستنوا مع بعض
+      while(Date.now() < pauseUntil && !stopFlag){
+        const s = Math.ceil((pauseUntil-Date.now())/1000);
+        msg("#msg3", `فيسبوك طلب نهدّى شوية. هكمل لوحدي بعد ${Math.floor(s/60)}:${String(s%60).padStart(2,"0")} — اتمسح ${ok} لحد دلوقتي.`, "info");
+        await sleep(1000);
+      }
+      if(stopFlag) break;
+      const ids = queue.shift();
+      let d;
+      try{ d = await post("/api/delete_batch",{ids, page_token:p.token}); }
+      catch(e){ d = {ok:false, error:"انقطع الاتصال بالأداة", retry:ids, done:[], failed:[]}; }
+      if(d.blocked){ blockedMsg = d.error; stopFlag = true; }
+      (d.done||[]).forEach(id => { ok++; processed++; selected.delete(id); mark(id,"done"); });
+      (d.failed||[]).forEach(f => { fail++; processed++; lastErr=f.error; reasons[f.error]=(reasons[f.error]||0)+1; FAILED.add(f.id); mark(f.id,"fail"); });
+      const again = [];
+      (d.retry||[]).forEach(id => {
+        tries[id] = (tries[id]||0) + 1;
+        if(d.rate_limited || tries[id] < 5) again.push(id);
+        else { fail++; processed++; lastErr = d.error || "فيسبوك ما ردّش بعد 5 محاولات"; mark(id,"fail"); }
+      });
+      if(again.length){
+        queue.push(again);
+        if(d.rate_limited) pauseUntil = Math.max(pauseUntil, Date.now()+300000);
+        else await sleep(3000);
+      }
+      progress();
+      if(SP.wait && queue.length && !stopFlag){
+        for(let w=0; w<SP.wait && !stopFlag; w+=250) await sleep(250);
+      }
+    }
+  }
+  await Promise.all(Array.from({length:SP.par}, worker));
+  ITEMS = ITEMS.filter(i => !(document.getElementById("r-"+i.id)||{}).classList?.contains("done"));
+  let final = `${stopFlag?"اتوقف":"خلص"} — اتمسح ${ok}${fail?`، وفشل ${fail}. آخر سبب: ${lastErr}`:""}. تقدر تنزّل السجل من زرار «نزّل السجل»`;
+  const rs = Object.entries(reasons).sort((a,b)=>b[1]-a[1]);
+  if(rs.length) final = `${stopFlag?"اتوقف":"خلص"} — اتمسح ${ok}، وفشل ${fail}.\n\nأسباب الفشل:\n` + rs.map(([r,c])=>`• ${c} بوست: ${r}`).join("\n") + `\n\nالسجل الكامل: زرار «نزّل السجل»`;
+  $("#btnRetry").classList.toggle("hide", !FAILED.size);
+  if(blockedMsg) final = `اتوقف — فيسبوك منع المسح مؤقتًا. اتمسح ${ok} قبل الوقف، والباقي لسه موجود وما اتلمسش.\n${blockedMsg}` + (rs.length ? `\n\nوفشل ${fail} قبل الوقف لأسباب تانية:\n` + rs.map(([r,c])=>`• ${c} بوست: ${r}`).join("\n") : "");
+  msg("#msg3", final, (fail||blockedMsg) ? "err" : "ok");
+  $("#btnDelete").disabled = false; $("#btnStop").classList.add("hide"); busy = false; count();
+};
+
+// ===== اختيار الفترة =====
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const setRange = (a,b) => { $("#since").value = a; $("#until").value = b; };
+(() => { const y = new Date().getFullYear(); for(let i=y; i>=2008; i--) $("#oneYear").innerHTML += `<option value="${i}">${i}</option>`; })();
+document.querySelectorAll(".qr").forEach(b => b.onclick = () => {
+  const m = +b.dataset.m; $("#oneMonth").value = ""; $("#oneYear").value = "";
+  document.querySelectorAll(".qr").forEach(x => x.classList.toggle("on", x===b));
+  if(!m) return setRange("", "");
+  const from = new Date(); from.setMonth(from.getMonth() - m);
+  setRange(ymd(from), ymd(new Date()));
+});
+$("#oneMonth").onchange = () => {
+  const v = $("#oneMonth").value; if(!v) return;
+  const [y,mo] = v.split("-").map(Number);
+  $("#oneYear").value = ""; document.querySelectorAll(".qr").forEach(x => x.classList.remove("on"));
+  setRange(ymd(new Date(y, mo-1, 1)), ymd(new Date(y, mo, 0)));
+};
+$("#oneYear").onchange = () => {
+  const y = $("#oneYear").value; if(!y) return;
+  $("#oneMonth").value = ""; document.querySelectorAll(".qr").forEach(x => x.classList.remove("on"));
+  setRange(`${y}-01-01`, `${y}-12-31`);
+};
+</script>
+</body>
+</html>
