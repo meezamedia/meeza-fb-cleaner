@@ -242,9 +242,17 @@ function explain(err){
 async function gget(path, params){
   let url = path.startsWith("http") ? path : `${GRAPH}/${path}`;
   if(params) url += (url.includes("?")?"&":"?") + new URLSearchParams(params);
-  const r = await fetch(url); const d = await r.json();
+  let r;
+  try{ r = await fetch(url); }
+  catch(e){ throw {network:true, message:String(e && e.message || e)}; }
+  let d; try{ d = await r.json(); }catch(e){ throw {network:true, message:`HTTP ${r.status}`}; }
   if(d.error) throw d.error; return d;
 }
+const NET_HELP = "Safari منع الاتصال بـ graph.facebook.com قبل ما يوصل. جرّب بالترتيب:\n" +
+  "1) لو عندك تطبيق مانع إعلانات أو VPN أو DNS (زي AdGuard / 1.1.1.1 / NextDNS) اقفله مؤقتًا.\n" +
+  "2) الإعدادات ← Safari ← Extensions: اقفل أي مانع محتوى.\n" +
+  "3) الإعدادات ← Safari ← Advanced ← Advanced Tracking and Fingerprinting Protection: خليها Off أو Private Browsing بس — وما تفتحش الأداة في تبويب خاص.\n" +
+  "4) جرّب تفتح الرابط في Chrome على الأيفون.";
 async function gbatch(token, ops){
   const r = await fetch(GRAPH, {method:"POST", body:new URLSearchParams({access_token:token, batch:JSON.stringify(ops)})});
   return r.json();
@@ -309,9 +317,9 @@ const API = {
         url = (d.paging||{}).next; params = null;
       }
       if(pages.length) return {ok:true, pages};
-    }catch(e){}
+    }catch(e){ if(e.network) return {ok:false, error:`${NET_HELP}\n\n(التفاصيل التقنية: ${e.message})`}; }
     try{ const me = await gget("me", {fields:"id,name", access_token:token}); return {ok:true, pages:[{id:me.id, name:me.name, token}]}; }
-    catch(e){ return {ok:false, error: e.code !== undefined ? explain(e) : "مش قادر يوصل لفيسبوك. اتأكد من النت."}; }
+    catch(e){ return {ok:false, error: e.code !== undefined ? explain(e) : `${NET_HELP}\n\n(التفاصيل التقنية: ${e.message || e})`}; }
   },
   "/api/items": async ({page_id, page_token, kinds, since, until}) => {
     let items = []; const warnings = [];
